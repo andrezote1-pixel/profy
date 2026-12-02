@@ -455,7 +455,7 @@ main{position:relative}
 .extra .t span{font-size:12.5px;color:var(--ink-2)}
 .extra .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .extra .v small{display:block;font-size:12px;color:var(--ink-2)}
-.pgx{flex-wrap:wrap}.pga{display:flex;gap:8px;width:100%;align-items:center}.pga input{flex:1;min-width:0;font:inherit;font-size:15px;color:var(--ink);padding:9px 12px;border-radius:12px;border:1px solid var(--stroke);background:var(--field)}.pga .btn{flex:none;white-space:nowrap}.pga .btn.soft{margin-left:auto}.kind.kok{background:rgba(30,155,80,.16);color:var(--done-ink)}.st-recebido{color:var(--done-ink);font-weight:800}
+.pgx{flex-wrap:wrap}.pga{display:flex;gap:8px;width:100%;align-items:center}.pga input{flex:1;min-width:0;font:inherit;font-size:15px;color:var(--ink);padding:9px 12px;border-radius:12px;border:1px solid var(--stroke);background:var(--field)}.pga .btn{flex:none;white-space:nowrap}#rc-mes{display:flex;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}#rc-mes::-webkit-scrollbar{display:none}#rc-mes button{flex:none}.pga .btn.soft{margin-left:auto}.kind.kok{background:rgba(30,155,80,.16);color:var(--done-ink)}.st-recebido{color:var(--done-ink);font-weight:800}
 .ccnote{font-size:12.5px;color:var(--ink-2);margin:14px 2px 0}
 .sheet .close{position:sticky;top:0;float:right}
 @media (min-width:960px){
@@ -1984,7 +1984,7 @@ function renderHoje(){eyebrowHoje();
   $('proximas').innerHTML=prox.slice(0,7).map(([d,x])=>linhaAula(d,x)).join('');
   const fer=[];for(let i=0;i<60&&fer.length<4;i++){const d=new Date(HOJE);d.setDate(d.getDate()+i);feriadosDoDia(d).filter(f=>f.esf!=='Facultativo'||f.afeta.length).forEach(f=>fer.push([d,f]))}
   $('hoje-fer').innerHTML=fer.map(([d,f])=>linhaFer(f,d)).join('');
-  $('hoje-receb').innerHTML=receb().slice(0,4).map(linhaReceb).join('');
+  {const lim=new Date(HOJE);lim.setHours(0,0,0,0);const P=recebimentos().filter(r=>r.st!=='recebido'&&r.dt>=lim).slice(0,5);$('hoje-receb').innerHTML=P.length?P.map(linhaReceb).join(''):'<p class="demo" style="text-align:left">Nenhum recebimento pendente.</p>'}
   renderRegHoje();renderAtalhos();
   const PD=[];
   const CF={};for(let k=7;k>=0;k--){const d=addD(HOJE,-k);aulasDoDia(d).forEach(id=>{const t=byId(id);if(t.tipo!=='aula'||chSalva(id,keyOf(d)))return;if(k===0&&new Date().getHours()<12)return;(CF[id]=CF[id]||[]).push(d)})}
@@ -2290,7 +2290,7 @@ function extras(k){
   return[]}
 function pagoS(){return window.__pago||(window.__pago=store.get('cad-pago',{}))}
 function pgMarca(r){const a=absM(r.dt);r.id=r.f.k+'|'+r.tipo+'|'+a;const p=pagoS()[r.id];if(p){r.dt=fromKey(p);r.st='recebido';r.q='caiu '+p.slice(8,10)+'/'+p.slice(5,7)}return r}
-function pagHtml(k){const hj=keyOf(new Date()),L=recebimentos().filter(r=>r.f.k===k).slice(0,4);if(!L.length)return'';
+function pagHtml(k){const hj=keyOf(new Date()),rid=window.__ccRid,ini=new Date(HOJE),fim=new Date(HOJE);ini.setDate(ini.getDate()-35);fim.setDate(fim.getDate()+45);const L=rid?recebimentos().filter(r=>r.id===rid&&r.f.k===k):recebimentos().filter(r=>r.f.k===k&&!/^(13|Férias)/.test(r.tipo)&&r.dt>=ini&&r.dt<=fim).slice(0,3);if(!L.length)return'';
   return `<div class="card" style="padding:0;margin-top:16px"><h2 style="margin:0 0 4px">Quando caiu</h2></div><div class="extras" data-pgk="${k}">${L.map(r=>{const p=pagoS()[r.id],d=r.dt.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','').replace(' de ',' ');
     return `<div class="extra pgx"><div class="t"><b>${r.tipo}<span class="kind ${p?'kok':''}">${p?'caiu':'previsto'}</span></b><span>${p?'Caiu em '+p.split('-').reverse().join('/'):'Previsto: '+(r.q||d)} · ${b2(r.liq)}</span></div><div class="pga">${p?`<button class="btn soft" type="button" data-pg-des="${r.id}">Desfazer</button>`:`<input type="date" value="${hj}" aria-label="Dia em que caiu"><button class="btn" type="button" data-pg-ok="${r.id}">Confirmar</button>`}</div></div>`}).join('')}</div>`}
 document.addEventListener('click',e=>{const o=e.target.closest('[data-pg-ok]'),d=e.target.closest('[data-pg-des]');if(!o&&!d)return;const P=pagoS(),bx=(o||d).closest('[data-pgk]'),k=bx&&bx.dataset.pgk;
@@ -2304,7 +2304,7 @@ let rcMes=ABS_FIN;
 const nomeCurto=f=>f.nome.split(' · ')[0]+(f.k==='unitins-mba'?' · MBA':f.k==='unitins-tog'?' · TO Graduado':'');
 function linhaReceb(r){const kc=r.tipo.startsWith('13')?'k13':r.tipo.startsWith('Férias')?'kfer':r.f.tipo==='Bolsa'?'kbol':'ksal',bol=r.f.tipo==='Bolsa';
   const d=r.dt.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','').replace(' de ',' ');
-  return `<div class="rcb click" data-cc="${r.f.k}" role="button" tabindex="0" style="--c:var(${r.f.c})"><span class="rl">${logoIc(fInst(r.f.k),36)}</span><div class="t"><b>${nomeCurto(r.f)}</b><span class="rtag ${kc}">${r.tipo}</span><span class="fn">${r.f.funcao}</span></div><div class="v"><b>${brl(r.liq)}</b><small>${bol?'bolsa':'líquido'} · <span class="st-${r.st||'estimado'}">${r.st||'estimado'}</span></small><span class="dt">${r.q||d}</span></div></div>`}
+  return `<div class="rcb click" data-cc="${r.f.k}" data-rid="${r.id||''}" role="button" tabindex="0" style="--c:var(${r.f.c})"><span class="rl">${logoIc(fInst(r.f.k),36)}</span><div class="t"><b>${nomeCurto(r.f)}</b><span class="rtag ${kc}">${r.tipo}</span><span class="fn">${r.f.funcao}</span></div><div class="v"><b>${brl(r.liq)}</b><small>${bol?'bolsa':'líquido'} · <span class="st-${r.st||'estimado'}">${r.st||'estimado'}</span></small><span class="dt">${r.q||d}</span></div></div>`}
 const b2=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 
 /* ---------- contracheque real: importar do PDF ---------- */
@@ -2403,7 +2403,7 @@ function abrirCC(k){const RR=ultimoReal(k);if(RR){$('sheet-in').innerHTML=ccReal
   $('sheet-in').insertAdjacentHTML('beforeend',`<button class="impbtn" type="button" data-imp="${k}">📄 Importar o contracheque real em PDF</button>`);
   $('sheet').classList.add('on');$('cc-x').focus();
 }
-document.addEventListener('click',e=>{const c=e.target.closest('[data-cc]');if(c){if(e.target.closest('[data-del-fonte]'))return;abrirCC(c.dataset.cc);return}if(e.target.id==='sheet'||e.target.closest('#cc-x'))$('sheet').classList.remove('on')});
+document.addEventListener('click',e=>{const c=e.target.closest('[data-cc]');if(c){if(e.target.closest('[data-del-fonte]'))return;window.__ccRid=c.dataset.rid||null;abrirCC(c.dataset.cc);return}if(e.target.id==='sheet'||e.target.closest('#cc-x'))$('sheet').classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('sheet').classList.remove('on');if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.cc)abrirCC(e.target.dataset.cc)});
 $('rc-mes').addEventListener('click',e=>{const b=e.target.closest('[data-mes]');if(b){rcMes=+b.dataset.mes;renderReceb()}});
 function renderReceb(){$('rc-mes').innerHTML=[ABS_FIN,ABS_FIN+1].map(a=>[a,MESN[a%12][0].toUpperCase()+MESN[a%12].slice(1)+(Math.floor(a/12)!==ANO_FIN?' de '+Math.floor(a/12):'')]).map(([m,l])=>`<button type="button" data-mes="${m}" aria-pressed="${m===rcMes}">${l}</button>`).join('');
